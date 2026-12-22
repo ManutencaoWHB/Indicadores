@@ -475,8 +475,7 @@
             </header>
             <div class="container mx-auto p-4 sm:p-6 lg:p-8">
                 <header class="text-center mb-8 relative">
-                    <h1 class="text-3xl sm:text-4xl font-bold text-gray-900 dark:text-white">Analisador de Indicadores de Manutenção</h1>
-                    <p class="mt-2 text-lg text-gray-600 dark:text-gray-400">Calcule Disponibilidade, MTBF e MTTR a partir da sua planilha de paradas.</p>
+                    <h1 class="text-3xl sm:text-4xl font-bold text-gray-900 dark:text-white">Indicadores de Manutenção</h1>
                 </header>
                 
                  <div id="analyzer-no-data" class="text-center mt-8 p-8 bg-white dark:bg-gray-800 rounded-xl shadow-lg">
@@ -1859,6 +1858,22 @@ async function analyzeWithGemini(ordersData, buttonElement) {
             return `Análise de Pareto para o Ativo: ${machineLabel} | Período: ${periodLabel}`;
         }
 
+        // Quebra o nome do grupo em linhas curtas para caber embaixo das barras.
+        function wrapChartLabel(text, maxChars) {
+            return text.split(' ').reduce((lines, word) => {
+                const last = lines[lines.length - 1];
+                if (last !== undefined && (last + ' ' + word).length <= maxChars) lines[lines.length - 1] = last + ' ' + word;
+                else lines.push(word);
+                return lines;
+            }, []);
+        }
+
+        // Data da parada mais recente de um grupo do Pareto.
+        function getGroupLastEvent(group, machineData) {
+            const times = group.orderIds.map(id => machineData?.orders[id]?.startDateTime?.getTime()).filter(Number.isFinite);
+            return times.length ? new Date(Math.max(...times)).toLocaleDateString('pt-BR', { timeZone: 'UTC' }) : 'sem data';
+        }
+
         function createParetoChart(data, machineId, sortBy = 'hours') {
             if (paretoChartInstance) {
                 paretoChartInstance.destroy();
@@ -1879,6 +1894,8 @@ async function analyzeWithGemini(ordersData, buttonElement) {
             }
 
             const labels = displayData.map(item => item.problemGroup);
+            const paretoMachine = lastResults.find(res => String(res.machineId) === String(machineId));
+            const lastEvents = displayData.map(item => getGroupLastEvent(item, paretoMachine));
             const hoursData = displayData.map(item => item.totalHours.toFixed(2));
             const frequencyData = displayData.map(item => item.frequency);
 
@@ -1948,7 +1965,21 @@ async function analyzeWithGemini(ordersData, buttonElement) {
                         }
                     },
                     scales: {
-                        x: { ticks: { color: textColor }, grid: { color: gridColor } },
+                        x: {
+                            ticks: {
+                                color: textColor,
+                                autoSkip: false,
+                                font: { size: 11 },
+                                // Com espaço, quebra o nome em linhas; com muitas barras, o texto fica inclinado em duas linhas.
+                                callback: function(value, index) {
+                                    const barWidth = this.chart.width * 0.9 / labels.length;
+                                    return barWidth >= 85
+                                        ? [...wrapChartLabel(labels[index], Math.floor(barWidth / 6.5)), 'Últ. evt.', lastEvents[index]]
+                                        : [labels[index], `Últ. evt. ${lastEvents[index]}`];
+                                }
+                            },
+                            grid: { color: gridColor }
+                        },
                         y: {
                             beginAtZero: true,
                             type: 'linear',
@@ -3507,16 +3538,6 @@ async function getChatbotResponse(question, conversationHistory = []) {
             });
         }
 
-        // Quebra o nome do grupo em linhas curtas para caber embaixo das barras.
-        function wrapWhbLabel(text, maxChars) {
-            return text.split(' ').reduce((lines, word) => {
-                const last = lines[lines.length - 1];
-                if (last !== undefined && (last + ' ' + word).length <= maxChars) lines[lines.length - 1] = last + ' ' + word;
-                else lines.push(word);
-                return lines;
-            }, []);
-        }
-
         // Desenha uma cópia do Pareto em fundo branco, com o problema principal marcado como no modelo.
         function renderWhbChartImage(bars, highlightIndex, title) {
             const holder = document.createElement('div');
@@ -3567,7 +3588,7 @@ async function getChatbotResponse(question, conversationHistory = []) {
             const chart = new Chart(canvas.getContext('2d'), {
                 type: 'bar',
                 data: {
-                    labels: bars.map(bar => [...wrapWhbLabel(bar.label, labelChars), ...(bar.lastEvent ? ['Últ. evt.', bar.lastEvent] : [])]),
+                    labels: bars.map(bar => [...wrapChartLabel(bar.label, labelChars), ...(bar.lastEvent ? ['Últ. evt.', bar.lastEvent] : [])]),
                     datasets: [
                         { label: 'HORAS PARADAS', data: bars.map(bar => bar.hours), backgroundColor: 'rgba(79, 70, 229, 0.85)', yAxisID: 'y' },
                         { label: 'QTD. PARADAS', data: bars.map(bar => bar.count), backgroundColor: 'rgba(219, 39, 119, 0.85)', yAxisID: 'y' }
@@ -3612,7 +3633,7 @@ async function getChatbotResponse(question, conversationHistory = []) {
             const rest = groups.slice(shown.length);
             const bars = shown.map(group => ({
                 label: group.problemGroup, hours: group.totalHours, count: group.frequency,
-                lastEvent: formatDate(ordersOf(group).map(o => o.startDateTime).sort((a, b) => b - a)[0])
+                lastEvent: getGroupLastEvent(group, machineData)
             }));
             if (rest.length) bars.push({ label: `Demais (${rest.length} grupos)`, hours: rest.reduce((s, g) => s + g.totalHours, 0), count: rest.reduce((s, g) => s + g.frequency, 0), lastEvent: '' });
 
