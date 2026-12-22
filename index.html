@@ -300,7 +300,8 @@
                     <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path></svg>
                     Dashboard
                 </a>
-                <a href="#" id="nav-chatbot" class="flex items-center px-4 py-2 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700">
+                <!-- Chat IA desativado por enquanto. Para reativar, apague style="display:none" da linha abaixo. -->
+                <a href="#" id="nav-chatbot" style="display:none" class="flex items-center px-4 py-2 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700">
                     <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"></path></svg>
                     Chat IA
                 </a>
@@ -776,7 +777,7 @@
     <div class="relative top-10 mx-auto p-5 border w-11/12 md:w-3/4 lg:w-2/3 shadow-lg rounded-md bg-white dark:bg-gray-800">
         <div class="mt-3">
             <div class="relative text-center mb-4">
-                <h3 id="solution-guide-title" class="text-lg leading-6 font-medium text-gray-900 dark:text-white">Guia de Soluções com IA</h3>
+                <h3 id="solution-guide-title" class="text-lg leading-6 font-medium text-gray-900 dark:text-white">Guia de Soluções</h3>
                 <div class="absolute top-0 right-0">
                     <button id="print-solution-guide-button" class="p-2 text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg" title="Imprimir Guia">
                         <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="M5 4v3H4a2 2 0 00-2 2v3a2 2 0 002 2h1v3a2 2 0 002 2h6a2 2 0 002-2v-3h1a2 2 0 002-2V9a2 2 0 00-2-2h-1V4a2 2 0 00-2-2H7a2 2 0 00-2 2zm3 0h4v3H8V4zm6 8H6v4h8v-4z" clip-rule="evenodd"></path></svg>
@@ -1590,6 +1591,114 @@
             throw new Error(`A chamada à API falhou após ${maxRetries} tentativas.`);
         }
 
+        // CLASSIFICAÇÃO LOCAL DE FALHAS (não usa API nem internet)
+        // A ordem importa: a primeira regra que combinar com o título define o grupo.
+        // Para ajustar, edite as palavras (sempre em MAIÚSCULAS e sem acento).
+        const FAILURE_RULES = [
+            ['Vazamento de solúvel / refrigerante', /VAZA(MENT|ND|\b).*(SOLUVE|REFRIG|COOLANT|AGUA)|(SOLUVEL|REFRIGERACAO|AGUA).*VAZA(MENT|ND|\b)/],
+            ['Vazamento hidráulico', /VAZA(MENT|ND|\b).*HIDRAUL|HIDRAUL.*VAZA(MENT|ND|\b)/],
+            ['Vazamento de ar', /VAZA(MENT|ND|\b).*(\bAR\b|PNEUMAT)|\bAR\b.*VAZA(MENT|ND|\b)/],
+            ['Vazamento de óleo (tipo não informado)', /VAZA(MENT|ND|\b).*OLEO|OLEO.*VAZA(MENT|ND|\b)/],
+            ['Vazamento (não especificado)', /VAZA(MENT|ND|\b)/],
+            ['Mangueira / conexão', /MANGUEIRA|CONEXAO|CONEXOES|ENGATE RAPIDO/],
+            ['Colisão', /COLISAO|COLIDI|\bBATEU\b/],
+            ['Robô / garra', /ROBO\b|ROBOS\b|\bGARRAS?\b|MANIPULADOR/],
+            ['Porta do ATC', /PORTA.*\bATC|\bATC.*PORTA/],
+            ['Magazine / pote', /MAGAZIN|\bPOTE?S?\b|CARROCEL|CARROSSEL/],
+            ['Quebra / medição de ferramenta', /(SENSOR|DETEC\w*|SINAL|ALARME|FALHA|LASER|AFERI\w*|MEDI\w*).*QUEBRA\b|QUEBRA\b.*FERR|(MEDI|AFERI|ZERAMENT)\w*.*FERR/],
+            ['Fixação / queda de ferramenta', /(CAI|CAINDO|CAIU|QUEDA|DERRUB\w*|SOLT\w*|CLAMP|FIXA\w*|PRENDE\w*|TRAVA|PRESA|PINCA).*FERR|FERR\w*.*(CAI|CAINDO|CAIU|QUEDA|SOLT\w*|CLAMP|FIXA\w*|PRESA)\b/],
+            ['ATC / troca de ferramenta', /\bATC|TROCA\w*.*FERR|FERR\w*.*TROCA|\bFERRAMENTAS?\b|\bBRACO\b|\bSUB POT\b/],
+            ['Pallet / APC', /\bAPC|PALL?E?TE?S?\b|\bPW\b/],
+            ['Refrigeração de alta pressão', /\bALT[AO] (DE )?PRESS|(PRESSAO|BOMBA).*\bALTA\b/],
+            ['Lubrificação', /LUBRIFIC|\bGRAXA/],
+            ['Sistema hidráulico', /HIDRAUL|\bOLEO\b/],
+            ['Transportador de cavaco', /TRANSP\w*.*CAVACO|CAVACO|TRANSPORTADOR/],
+            ['Esteira / calha / alimentação de peças', /ESTEIRA|\bCALHA|INTRODUTOR|ALIMENTADOR|TOMBADOR|SINGULARIZ|EMPURRADOR|SEPARADOR|CARREGA|CARRINHO/],
+            ['Refrigeração / solúvel', /REFRIGER|COOLANT|SOLUVEL|ESGUICHO|\bM8\b|FILTRO|TANQUE|\bNIVEL|\bBOIA|\bAGUA\b/],
+            ['Ventilação / temperatura', /COOLER|COOLING|VENTOINHA|VENTUINHA|VENTILA|RADIADOR|TEMPERATURA|AQUEC|CLIMATIZ|AR CONDICIONADO|EXAUST/],
+            ['Lavadora / lavagem', /LAVADORA|LAVAGEM|LAVANDO|\bLAVA\b|\bCESTO|\bSEXTO/],
+            ['Spindle / fuso', /SPINDLE|\bFUSOS?\b|MANDRIL|\bM19\b|ROTACAO|EIXO ARVORE/],
+            ['Torre', /\bTORRE/],
+            ['Mesa / giro da mesa', /\bMESAS?\b/],
+            ['Medição / variação dimensional', /MEDIDA|VARIA|BATIMENTO|DIAMETRO|PROFUNDIDADE|CENTRAGEM|DIMENS|REPROV|RUGOSIDADE|CONICIDADE|MARPOSS|FORA DE CENTRO/],
+            ['Eixos / servo', /\bEIXOS?\b|SERVO|\bDRIVE|REFERENC|ENCON?DER|\b(EM|NO) [XYZB]\b|BARRAMENTO|REGUA|\bCURSO\b/],
+            ['Laser / gravação', /LASER|GRAVA|CARIMBO/],
+            ['Porta da máquina', /\bPORTAS?\b/],
+            ['Segurança / emergência', /EMERGENCIA|BARREIRA|CORTINA|SEGURAN|BI ?MANUAL|SCANNER/],
+            ['Poka-yoke / câmera', /POKA|YOKE|CAMERA/],
+            ['Dispositivo / fixação de peça', /DISPOSITIVO|CLAMP|FIXACAO|FIXA\b|\bBERCO|ASSENTAMENTO|\bPLACA\b|\bPINCA|CONTRA\s?PONT|LUNETA|\bCASTANHA|POSICIONADOR/],
+            ['Correia / corrente / transmissão', /CORREIA|CORRENTE|CHAVETA|POLIA|REDUTOR|ROLAMENTO/],
+            ['Torqueadeira / parafusadeira / prensa', /TORQU|PARAFUSAD|\bPRENSA|DOSADOR/],
+            ['Brochamento / craqueamento', /BROCHA|\bCRA[CK]/],
+            ['Estanqueidade', /ESTANQU|\bSBC\b/],
+            ['Elétrica / disjuntor / motor', /D[IJ]+S?JU?NTOR|DISJ|DESARM|CURTO|SOBRECARGA|INVERSOR|\bRELE\b|MOTOR|THERMAL|\bTRIP|OVER\s?CURRENT|\bCABO|CIRCUIT|TERMICO|FUSIVEL|FONTE|ENERGIA|ELETRIC/],
+            ['Painel / comando', /PAINEL|\bTELA|COMANDO|\bCNC\b|COMUNICA|\bCLP\b|\bIHM\b|MONITOR|PROGRAMA|MEMORIA|ELETRONIC|PARAMETRO|\bNCK\b|\bPLC\b/],
+            ['Botão / pedal / acionamento', /BOTAO|BOTOEIRA|PEDA[LI]|ACIONA|START|INICIA|\bCICLO|\bCHAVE\b/],
+            ['Não liga / desliga sozinha', /\bLIGA|DESLIG/],
+            ['Pneumática / ar', /PNEUMAT|\bAR\b|\bAIR\b|SOPRO/],
+            ['Sensor / sinal', /[SC]ENSOR|\bSINAL|PRESENCA|POSICAO/],
+            ['Bomba / pressão', /BOMBA|PRESSAO|PRESSOSTATO|MANOMETRO|CAVITAN/],
+            ['Válvula / cilindro', /VALVULA|CILINDRO|PISTAO|AVANCO|\bRECU/],
+            ['Folga / desgaste / fixação mecânica', /FOLGA|PARAFUSO|\bBUCHA|SOLT[AO]|QUEBRAD|QUEBROU|ROMP|DANIFIC|\bMOLA|\bPINO|TRILHO|\bGUIA/],
+            ['Alinhamento / ajuste', /ALINHA|AJUST|REGUL|\bPONTO\b/],
+            ['Proteção / carenagem / iluminação', /PROTECAO|PROTECOES|CARENAGEM|TAMPA|\bLUZ|ILUMINA/],
+            ['Preventiva / limpeza / melhoria', /PREVENTIV|MANUTENCAO|LIMPEZA|INSTALA|FABRICAR|SETUP|MONTAGEM/],
+            ['Máquina travada / parando', /TRAVA|TRAVOU|PARANDO|PAROU|PARADA|NAO FUNCIONA/]
+        ];
+        const FAILURE_GROUP_OTHER = 'Outros / não especificado';
+
+        // Palavras-chave usadas para corrigir erros de digitação de uma letra (ex.: VAZMENTO, PRESAO).
+        const FAILURE_VOCABULARY = ['VAZAMENTO', 'SOLUVEL', 'HIDRAULICO', 'HIDRAULICA', 'REFRIGERACAO', 'PRESSAO', 'MAGAZINE', 'FERRAMENTA', 'SPINDLE', 'PALLET',
+            'SENSOR', 'DISJUNTOR', 'MANGUEIRA', 'LUBRIFICACAO', 'ESTEIRA', 'TRANSPORTADOR', 'EMERGENCIA', 'DISPOSITIVO', 'INTRODUTOR', 'POSICIONADOR',
+            'ACIONAMENTO', 'GRAVADORA', 'LAVADORA', 'CILINDRO', 'VALVULA', 'COLISAO', 'CORREIA', 'BARREIRA', 'PAINEL', 'CAVACO', 'QUEBRA', 'TROCADOR'];
+        const failureWordCache = new Map();
+
+        function isOneEditAway(a, b) {
+            if (Math.abs(a.length - b.length) > 1) return false;
+            let i = 0;
+            while (i < a.length && i < b.length && a[i] === b[i]) i++;
+            let endA = a.length, endB = b.length;
+            while (endA > i && endB > i && a[endA - 1] === b[endB - 1]) { endA--; endB--; }
+            const restA = a.slice(i, endA), restB = b.slice(i, endB);
+            if (restA.length <= 1 && restB.length <= 1) return true;
+            return restA.length === 2 && restB.length === 2 && restA[0] === restB[1] && restA[1] === restB[0]; // letras trocadas
+        }
+
+        function normalizeFailureText(text) {
+            return repairSheetText(text).toUpperCase()
+                .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+                .replace(/[^A-Z0-9]+/g, ' ').trim()
+                .split(' ').map(word => {
+                    if (word.length < 5) return word;
+                    if (!failureWordCache.has(word)) {
+                        const known = FAILURE_VOCABULARY.includes(word) || !FAILURE_VOCABULARY.some(v => isOneEditAway(word, v));
+                        failureWordCache.set(word, known ? word : FAILURE_VOCABULARY.find(v => isOneEditAway(word, v)));
+                    }
+                    return failureWordCache.get(word);
+                }).join(' ');
+        }
+
+        function classifyFailure(title) {
+            const text = normalizeFailureText(title);
+            const rule = FAILURE_RULES.find(([, pattern]) => pattern.test(text));
+            return rule ? rule[0] : FAILURE_GROUP_OTHER;
+        }
+
+        // Devolve o mesmo formato que a IA devolvia, para alimentar o gráfico de Pareto.
+        function groupFailuresLocally(orders) {
+            const groups = new Map();
+            orders.forEach((order, index) => {
+                const problemGroup = classifyFailure(order.title);
+                if (!groups.has(problemGroup)) groups.set(problemGroup, { problemGroup, frequency: 0, totalHours: 0, orderIds: [] });
+                const group = groups.get(problemGroup);
+                group.frequency += 1;
+                group.totalHours += order.downtime;
+                group.orderIds.push(index);
+            });
+            return [...groups.values()];
+        }
+
+// Análise antiga via Gemini. Não é mais chamada: o Pareto usa groupFailuresLocally().
 async function analyzeWithGemini(ordersData, buttonElement) {
     // 1. Trava o botão e mostra o loading
     buttonElement.disabled = true;
@@ -1975,7 +2084,7 @@ async function analyzeWithGemini(ordersData, buttonElement) {
                                 <button class="print-button text-gray-500 dark:text-gray-400 hover:text-indigo-600 dark:hover:text-indigo-300 p-1 rounded-md" data-machine-id-to-print="${res.machineId}" title="Imprimir Relatório da Máquina">
                                     <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="M5 4v3H4a2 2 0 00-2 2v3a2 2 0 002 2h1v3a2 2 0 002 2h6a2 2 0 002-2v-3h1a2 2 0 002-2V9a2 2 0 00-2-2h-1V4a2 2 0 00-2-2H7a2 2 0 00-2 2zm3 0h4v3H8V4zm6 8H6v4h8v-4z" clip-rule="evenodd"></path></svg>
                                 </button>
-                                <button class="pareto-analysis-button text-gray-500 dark:text-gray-400 hover:text-indigo-600 dark:hover:text-indigo-300 p-1 rounded-md" data-machine-id-for-pareto="${res.machineId}" title="Analisar Causas com IA">
+                                <button class="pareto-analysis-button text-gray-500 dark:text-gray-400 hover:text-indigo-600 dark:hover:text-indigo-300 p-1 rounded-md" data-machine-id-for-pareto="${res.machineId}" title="Analisar Causas (Pareto de Falhas)">
                                     <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v0A2.5 2.5 0 0 1 9.5 7v0A2.5 2.5 0 0 1 7 9.5v0A2.5 2.5 0 0 1 9.5 12v0A2.5 2.5 0 0 1 7 14.5v0A2.5 2.5 0 0 1 9.5 17v0A2.5 2.5 0 0 1 7 19.5v0a2.5 2.5 0 0 1 2.5 2.5"/><path d="M14.5 2a2.5 2.5 0 0 0-2.5 2.5v0A2.5 2.5 0 0 0 14.5 7v0A2.5 2.5 0 0 0 17 9.5v0A2.5 2.5 0 0 0 14.5 12v0A2.5 2.5 0 0 0 17 14.5v0A2.5 2.5 0 0 0 14.5 17v0A2.5 2.5 0 0 0 17 19.5v0a2.5 2.5 0 0 0-2.5 2.5"/></svg>
                                 </button>
                             </div>
@@ -2051,15 +2160,11 @@ async function analyzeWithGemini(ordersData, buttonElement) {
                 });
             });
             document.querySelectorAll('.pareto-analysis-button').forEach(button => {
-                button.addEventListener('click', async (event) => {
+                button.addEventListener('click', (event) => {
                     const machineId = event.currentTarget.dataset.machineIdForPareto;
                     const machineData = lastResults.find(res => String(res.machineId) === String(machineId));
                     if (machineData && machineData.orders.length > 0) {
-                        const ordersToAnalyze = machineData.orders.map((o, index) => ({ originalId: index, title: o.title, downtime: o.downtime }));
-                        const analysisResult = await analyzeWithGemini(ordersToAnalyze, event.currentTarget);
-                        if (analysisResult) {
-                            createParetoChart(analysisResult, machineId, 'hours');
-                        }
+                        createParetoChart(groupFailuresLocally(machineData.orders), machineId, 'hours');
                     } else {
                         showMessage('Não há dados de parada para analisar para esta máquina.', 'warning');
                     }
@@ -2186,7 +2291,7 @@ async function analyzeWithGemini(ordersData, buttonElement) {
 
             const solutionButton = document.querySelector('#pareto-details-container .solution-guide-button');
             if (solutionButton) {
-                solutionButton.addEventListener('click', async (event) => {
+                solutionButton.addEventListener('click', (event) => {
                     const problemGroup = event.currentTarget.dataset.problemGroup;
                     const machineData = lastResults.find(res => String(res.machineId) === String(currentParetoMachineId));
                     const groupData = currentParetoData.find(d => d.problemGroup === problemGroup);
@@ -2199,7 +2304,7 @@ async function analyzeWithGemini(ordersData, buttonElement) {
                         const orderIds = new Set(groupData.orderIds);
                         const ordersToAnalyze = machineData.orders.filter((order, index) => orderIds.has(index));
                         
-                        await generateSolutionGuide(ordersToAnalyze, currentParetoMachineId, event.currentTarget);
+                        generateSolutionGuide(ordersToAnalyze, currentParetoMachineId, problemGroup);
                     }
                 });
             }
@@ -2439,48 +2544,167 @@ async function analyzeWithGemini(ordersData, buttonElement) {
             generateKpiChart(kpiType, ccResults, 'costCenter', rank, limit);
         }
 
-       async function generateSolutionGuide(orders, machineId, buttonElement) {
-    if (!domElements.solutionDetailsColumnSelect.value) {
-        showMessage('Por favor, mapeie a "Coluna Detalhes da Solução" para gerar o guia.', 'warning');
-        return;
-    }
+        // GUIA DE SOLUÇÕES LOCAL (não usa API): resume o que os técnicos já registraram nas ordens.
+        const GUIDE_ACTIONS = [
+            ['Substituir', /^(SUBSTITU\w*|TROCAD[OA]S?|TROCA|TROCAS)$/],
+            ['Limpar', /^(LIMPEZA|LIMPO|LIMPA|LIMPAD[OA]S?|DESENTUPID[OA]|DESOBSTRUID[OA])$/],
+            ['Ajustar', /^(AJUST\w+|REGULAD[OA]S?|REGULAGEM|REGULAGENS|ACERTAD[OA]S?|CALIBRAD[OA])$/],
+            ['Destravar', /^(DESTRAV\w+)$/],
+            ['Reposicionar / referenciar', /^(REPOSICION\w+|REFERENCIAD[OA]S?|REFERENCIAMENTO|ZERAMENTO|ZERAD[OA]S?)$/],
+            ['Reapertar / fixar', /^(REAPERT\w+|APERTAD[OA]S?|FIXAD[OA]S?|REFIXAD[OA]S?)$/],
+            ['Alinhar', /^(ALINHAD[OA]S?|ALINHAMENTO)$/],
+            ['Desmontar e revisar', /^(DESMONT\w+|REVISAD[OA]S?|REVISAO)$/],
+            ['Reparar', /^(REPARO|REPAROS|REPARAD[OA]S?|CONSERTAD[OA]S?|SOLDAD[OA]S?|EMENDAD[OA]S?|REFEIT[OA]S?)$/],
+            ['Completar nível / abastecer', /^(COMPLETAD[OA]S?|ABASTECID[OA]S?)$/],
+            ['Rearmar / religar', /^(REARMAD[OA]S?|RELIGAD[OA]S?)$/],
+            ['Lubrificar', /^(LUBRIFICAD[OA]S?|ENGRAXAD[OA]S?)$/]
+        ];
+        const GUIDE_PARTS = [
+            ['sensor', /^SENSOR(ES)?$/], ['válvula', /^(ELETRO)?VALVULAS?$/], ['mangueira', /^MANGUEIRAS?$/], ['bomba', /^BOMBAS?$/], ['cilindro', /^CILINDROS?$/],
+            ['cabo', /^CABOS?$/], ['conector', /^CONECTOR(ES)?$/], ['conexão', /^CONEX(AO|OES)$/], ['correia', /^CORREIAS?$/], ['filtro', /^FILTROS?$/], ['relé', /^RELES?$/],
+            ['contator', /^CONTATORA?S?$/], ['disjuntor', /^DISJUNTOR(ES)?$/], ['motor', /^MOTOR(ES)?$/], ['encoder', /^ENCODER$/], ['calha / canaleta', /^(CALHAS?|CANALETAS?|GALERIAS?)$/],
+            ['garra', /^GARRAS?$/], ['braço', /^BRACOS?$/], ['trocador de ferramentas (ATC)', /^(TROCADOR|ATC)$/], ['magazine', /^MAGAZINE$/], ['pote', /^POTE?S?$/], ['porta', /^PORTAS?$/],
+            ['trava', /^TRAVAS?$/], ['chave / micro', /^(CHAVES?|MICRO|MICROS)$/], ['parafuso', /^PARAFUSOS?$/], ['pinça', /^PINCAS?$/], ['mola', /^MOLAS?$/], ['pino', /^PINOS?$/],
+            ['chaveta', /^CHAVETAS?$/], ['lingueta', /^LINGUETAS?$/], ['rolamento', /^ROLAMENTOS?$/], ['vedação / reparo', /^(VEDACAO|VEDACOES|ORING|RETENTOR|RETENTORES|GAXETAS?)$/], ['proteção / carenagem', /^(PROTECAO|PROTECOES|CARENAGEM|CARENAGENS)$/],
+            ['robô', /^ROBO$/], ['pallet / APC', /^(PALLETS?|PALETE?S?|APC)$/], ['mesa', /^MESA$/], ['torre', /^TORRE$/], ['spindle / fuso', /^(SPINDLE|FUSO)$/], ['eixo', /^EIXOS?$/], ['dispositivo', /^DISPOSITIVOS?$/],
+            ['clamp', /^CLAMP$/], ['atuador', /^ATUADOR(ES)?$/], ['pressão', /^PRESSAO$/], ['pressostato', /^PRESSOSTATOS?$/], ['manômetro', /^MANOMETROS?$/], ['velocidade', /^VELOCIDADE$/], ['ponto / posição', /^(PONTOS?|POSICAO)$/],
+            ['tanque', /^TANQUES?$/], ['óleo', /^OLEO$/], ['solúvel', /^SOLUVEL$/], ['bico', /^BICOS?$/], ['laser', /^LASER$/], ['câmera', /^CAMERAS?$/], ['botão', /^(BOTAO|BOTOEIRA)$/], ['fonte', /^FONTE$/], ['drive / inversor', /^(DRIVE|INVERSOR|SERVO)$/],
+            ['transportador', /^TRANSPORTADOR$/], ['esteira', /^ESTEIRA$/], ['cavaco', /^CAVACOS?$/], ['barreira', /^BARREIRA$/], ['ventilador', /^(VENTILADOR|VENTOINHA|COOLER)$/], ['boia', /^BOIA$/], ['haste', /^HASTE$/], ['suporte', /^SUPORTE$/], ['ferramenta', /^FERRAMENTA$/]
+        ];
+        // "Troca de ferramenta/pallet" é função da máquina, não substituição de peça.
+        const GUIDE_NOT_REPLACED = ['ferramenta', 'pallet / APC', 'trocador de ferramentas (ATC)', 'magazine', 'pote', 'braço', 'cavaco', 'velocidade', 'pressão', 'ponto / posição', 'eixo', 'mesa', 'torre', 'robô'];
 
-    buttonElement.disabled = true;
-    buttonElement.innerHTML = `<svg class="animate-spin -ml-1 mr-3 h-5 w-5 text-gray-700 dark:text-gray-300 inline-block" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>`;
+        const escapeGuideHtml = (text) => String(text).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-    const problemSolutionPairs = orders.map(o => ({ problem: o.title, solution: o.solution }));
-    const prompt = `Como um engenheiro de manutenção sênior, analise a lista de problemas (problem) e as soluções aplicadas (solution) para o ativo ${machineId}. 
-    1. Identifique os 3 problemas mais críticos (baseado em frequência e/ou similaridade).
-    2. Para cada problema crítico, sintetize as soluções aplicadas e crie um guia de solução de problemas "passo a passo" claro e conciso em formato HTML.
-    3. Use tags <h4> para o título de cada problema e listas ordenadas <ol> com <li> para os passos da solução. Formate o texto com negrito (<b>) para destacar peças ou ações importantes.
-
-    Dados: ${JSON.stringify(problemSolutionPairs)}
-    `;
-
-    const payload = { contents: [{ role: "user", parts: [{ text: prompt }] }] };
-    
-    // --- MUDANÇA DE SEGURANÇA AQUI ---
-    const apiUrl = "https://indicadoresmanutencao.luanfprz.workers.dev";
-
-    try {
-        const result = await fetchWithBackoff(apiUrl, payload);
-        
-        if (result.candidates && result.candidates[0].content && result.candidates[0].content.parts.length > 0) {
-            const guideHtml = result.candidates[0].content.parts[0].text;
-            displaySolutionGuide(guideHtml, machineId);
-        } else {
-            throw new Error("Resposta da API inválida ou vazia.");
+        // A exportação da planilha juntou letras acentuadas com a letra seguinte (ex.: "ÇÃ" virou "ǃ"). Desfaz essa junção.
+        function repairSheetText(text) {
+            const doubleEncoded = { 'ƒ': 'Ã', '‡': 'Ç', '\u0081': 'Á', '‰': 'É', '\u201C': 'Ó', '•': 'Õ', 'š': 'Ú', 'Š': 'Ê', '‚': 'Â', '\u008D': 'Í' };
+            return String(text).replace(/Ã([ƒ‡\u0081‰\u201C•šŠ‚\u008D])/g, (match, char) => doubleEncoded[char]).replace(/[\u0080-\u009F\u00C5\u00CF\u0180-\u07FF]/g, char => {
+                const code = char.charCodeAt(0);
+                const first = String.fromCharCode(0xC0 | (code >> 6));
+                const low = code & 0x3F;
+                const isNasalAfterCedilla = first === 'Ç' && (low === 0x03 || low === 0x15);
+                return first + String.fromCharCode(low >= 0x20 ? low : (isNasalAfterCedilla ? 0xC0 : 0x40) | low);
+            }).replace(/\bMQUINA/g, 'MÁQUINA');
         }
-    } catch (error) {
-        console.error("Erro ao gerar guia de soluções:", error);
-        showMessage(`Erro na análise com IA: ${error.message}`, 'error');
-    } finally {
-        buttonElement.disabled = false;
-        buttonElement.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" /></svg>`;
-    }
-}
-        function displaySolutionGuide(htmlContent, machineId) {
-            domElements.solutionGuideTitle.textContent = `Guia de Soluções para Ativo: ${machineId}`;
+
+        // Limpa o texto da solução e remove trechos repetidos ("A / A").
+        function cleanSolutionText(solution) {
+            const parts = repairSheetText(solution || '').split(/\s+\/\s+/).map(p => p.replace(/\s+/g, ' ').trim()).filter(Boolean);
+            return [...new Map(parts.map(p => [p.toUpperCase(), p])).values()].join(' / ');
+        }
+
+        // Há solução útil quando o texto traz alguma ação técnica, e não apenas "LIBERADO PELA PRODUÇÃO".
+        function extractSolutionSteps(solution) {
+            const steps = new Set();
+            const findPart = word => { const part = GUIDE_PARTS.find(([, pattern]) => pattern.test(word)); return part && part[0]; };
+            solution.split(/[.,;:/\n]+|\s-\s/).forEach(sentence => {
+                const words = normalizeFailureText(sentence).split(' ');
+                words.forEach((word, i) => {
+                    const action = GUIDE_ACTIONS.find(([, pattern]) => pattern.test(word));
+                    if (!action) return;
+                    if (words.slice(Math.max(0, i - 3), i).some(w => /^(NAO|SEM|SOLICITAD[OA]|AGUARDANDO|NECESSARI[OA]|PROGRAMA|VELOCIDADE|TESTES?|CICLOS?|DURANTE)$/.test(w))) return;
+                    let part = null;
+                    for (let j = i + 1; j <= i + 5 && j < words.length && !part; j++) {
+                        if (GUIDE_ACTIONS.some(([, pattern]) => pattern.test(words[j]))) break;
+                        part = findPart(words[j]);
+                    }
+                    if (!part && /D[OA]S?$/.test(word)) part = findPart(words[i - 1] || '') || findPart(words[i - 2] || '');
+                    if (!part || (action[0] === 'Substituir' && /^TROC/.test(word) && GUIDE_NOT_REPLACED.includes(part))) return;
+                    steps.add(`${action[0]}|${part}`);
+                });
+            });
+            return [...steps];
+        }
+
+        // Procura, em todo o histórico carregado, ordens com o mesmo tipo de falha neste ativo e em máquinas de mesmo modelo.
+        function findGuideHistory(group, machineId, description) {
+            const column = {
+                machine: domElements.machineColumnSelect.value, name: domElements.assetNameColumnSelect.value,
+                title: domElements.orderTitleColumnSelect.value, solution: domElements.solutionDetailsColumnSelect.value,
+                order: domElements.serviceOrderColumnSelect.value, date: domElements.startDateColumnSelect.value,
+                time: domElements.startTimeColumnSelect.value, downtime: domElements.downtimeColumnSelect.value
+            };
+            const model = String(description || '').trim().toUpperCase();
+            return jsonData.filter(row => {
+                const sameMachine = String(row[column.machine]) === String(machineId);
+                const sameModel = model && String(row[column.name] || '').trim().toUpperCase() === model;
+                return (sameMachine || sameModel) && classifyFailure(row[column.title] || '') === group;
+            }).map(row => ({
+                machineId: String(row[column.machine]), serviceOrder: row[column.order] || 'N/A', title: row[column.title] || 'N/A',
+                solution: row[column.solution] || '', downtime: parseDurationToHours(row[column.downtime]),
+                startDateTime: combineDateAndTime(row[column.date], row[column.time])
+            }));
+        }
+
+        function buildSolutionGuide(orders, history, machineId) {
+            const prepare = order => { const text = cleanSolutionText(order.solution); return { ...order, text, steps: extractSolutionSteps(text) }; };
+            const byDateDesc = (a, b) => (b.startDateTime || 0) - (a.startDateTime || 0);
+            const formatDate = date => (!date || isNaN(date)) ? 'sem data' : date.toLocaleDateString('pt-BR', { timeZone: 'UTC' });
+            const formatHours = hours => isNaN(hours) ? '-' : hours.toFixed(2).replace('.', ',') + ' h';
+
+            const current = orders.map(prepare).sort(byDateDesc);
+            const selectedIds = new Set(current.map(o => String(o.serviceOrder)));
+            const others = history.filter(o => !selectedIds.has(String(o.serviceOrder))).map(prepare);
+            const all = [...current, ...others];
+
+            const ranking = new Map();
+            all.forEach(order => order.steps.forEach(step => {
+                if (!ranking.has(step)) ranking.set(step, { step, count: 0, here: 0 });
+                ranking.get(step).count += 1;
+                if (String(order.machineId ?? machineId) === String(machineId)) ranking.get(step).here += 1;
+            }));
+            const minCount = all.length >= 10 ? 2 : 1;
+            const topSteps = [...ranking.values()].filter(s => s.count >= minCount).sort((a, b) => b.count - a.count || b.here - a.here).slice(0, 8);
+
+            const renderOrder = (order, showMachine) => `
+                <li style="margin-bottom:0.75em"><b>OS ${escapeGuideHtml(order.serviceOrder)}</b>${showMachine ? ` · ativo ${escapeGuideHtml(order.machineId)}` : ''} · ${formatDate(order.startDateTime)} · ${formatHours(order.downtime)}<br>
+                <b>${escapeGuideHtml(repairSheetText(order.title))}</b><br>${escapeGuideHtml(order.text || 'Nenhum detalhe informado.')}</li>`;
+
+            const stepsHtml = topSteps.length ? `
+                <ol style="list-style:decimal;padding-left:1.5em">${topSteps.map(({ step, count, here }) => {
+                    const [action, part] = step.split('|');
+                    return `<li style="margin-bottom:0.4em"><b>${action}: ${part}</b> (${count} ${count === 1 ? 'ordem' : 'ordens'}${here ? `, ${here} neste ativo` : ''})</li>`;
+                }).join('')}</ol>` : '<p>As ordens não trazem ações técnicas suficientes para montar um roteiro.</p>';
+
+            // Exemplos: primeiro os que usam as ações mais frequentes, depois os mais recentes.
+            const topKeys = new Map(topSteps.map((s, i) => [s.step, topSteps.length - i]));
+            const score = order => order.steps.reduce((sum, step) => sum + (topKeys.get(step) || 0), 0);
+            const seen = new Set(current.map(o => normalizeFailureText(o.text)));
+            const examples = others.filter(o => o.steps.length && o.text.length <= 500)
+                .sort((a, b) => score(b) - score(a) || byDateDesc(a, b))
+                .filter(o => { const key = normalizeFailureText(o.text); if (seen.has(key)) return false; seen.add(key); return true; })
+                .slice(0, 6);
+
+            const totalHours = current.reduce((sum, o) => sum + o.downtime, 0);
+            const machineCount = new Set(others.map(o => o.machineId)).size;
+            return `
+                <p>${current.length} ${current.length === 1 ? 'parada' : 'paradas'} no período, ${formatHours(totalHours)} no total, média de ${formatHours(totalHours / current.length)} por parada.</p>
+                <h4 style="font-weight:600;margin:1em 0 0.5em">O que verificar primeiro</h4>
+                <p style="font-size:0.875em;margin-bottom:0.5em">Ações mais registradas pelos técnicos${others.length ? `, somando ${others.length} ${others.length === 1 ? 'outra ordem' : 'outras ordens'} do mesmo tipo de falha no histórico completo (${machineCount} ${machineCount === 1 ? 'ativo' : 'ativos'} do mesmo modelo)` : ''}.</p>
+                ${stepsHtml}
+                <h4 style="font-weight:600;margin:1em 0 0.5em">Soluções aplicadas neste ativo no período</h4>
+                <ul style="list-style:none;padding-left:0">${current.map(o => renderOrder(o, false)).join('')}</ul>
+                ${examples.length ? `<h4 style="font-weight:600;margin:1em 0 0.5em">Exemplos do histórico (mesmo modelo)</h4>
+                <ul style="list-style:none;padding-left:0">${examples.map(o => renderOrder(o, true)).join('')}</ul>` : ''}`;
+        }
+
+        function generateSolutionGuide(orders, machineId, problemGroup) {
+            if (!domElements.solutionDetailsColumnSelect.value) {
+                showMessage('Por favor, mapeie a "Coluna Detalhes da Solução" para gerar o guia.', 'warning');
+                return;
+            }
+            // O grupo pode ter sido renomeado ou editado à mão: usa o tipo de falha predominante nas ordens.
+            const counts = new Map();
+            orders.forEach(o => { const g = classifyFailure(o.title); counts.set(g, (counts.get(g) || 0) + 1); });
+            const mainGroup = [...counts].sort((a, b) => b[1] - a[1])[0][0];
+            const machineData = lastResults.find(res => String(res.machineId) === String(machineId));
+            const history = mainGroup === FAILURE_GROUP_OTHER ? [] : findGuideHistory(mainGroup, machineId, machineData && machineData.description);
+            displaySolutionGuide(buildSolutionGuide(orders, history, machineId), machineId, problemGroup);
+        }
+
+        function displaySolutionGuide(htmlContent, machineId, problemGroup) {
+            domElements.solutionGuideTitle.textContent = `Guia de Soluções: ${problemGroup} (ativo ${machineId})`;
             domElements.solutionGuideContent.innerHTML = htmlContent;
             domElements.solutionGuideModal.classList.remove('hidden');
         }
