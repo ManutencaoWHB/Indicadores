@@ -1591,8 +1591,9 @@
             throw new Error(`A chamada à API falhou após ${maxRetries} tentativas.`);
         }
 
-        // CLASSIFICAÇÃO LOCAL DE FALHAS (não usa API nem internet)
+        // CLASSIFICAÇÃO LOCAL DE FALHAS por título e insumos (não usa API nem internet)
         // A ordem importa: a primeira regra que combinar com o título define o grupo.
+        // Regras com o mesmo nome somam no mesmo grupo (ex.: porta do ATC, magazine e queda de ferramenta entram em "ATC / troca de ferramenta").
         // Para ajustar, edite as palavras (sempre em MAIÚSCULAS e sem acento).
         const FAILURE_RULES = [
             ['Vazamento de solúvel / refrigerante', /VAZA(MENT|ND|\b).*(SOLUVE|REFRIG|COOLANT|AGUA)|(SOLUVEL|REFRIGERACAO|AGUA).*VAZA(MENT|ND|\b)/],
@@ -1603,10 +1604,10 @@
             ['Mangueira / conexão', /MANGUEIRA|CONEXAO|CONEXOES|ENGATE RAPIDO/],
             ['Colisão', /COLISAO|COLIDI|\bBATEU\b/],
             ['Robô / garra', /ROBO\b|ROBOS\b|\bGARRAS?\b|MANIPULADOR/],
-            ['Porta do ATC', /PORTA.*\bATC|\bATC.*PORTA/],
-            ['Magazine / pote', /MAGAZIN|\bPOTE?S?\b|CARROCEL|CARROSSEL/],
+            ['ATC / troca de ferramenta', /PORTA.*\bATC|\bATC.*PORTA/],
+            ['ATC / troca de ferramenta', /MAGAZIN|\bPOTE?S?\b|CARROCEL|CARROSSEL/],
             ['Quebra / medição de ferramenta', /(SENSOR|DETEC\w*|SINAL|ALARME|FALHA|LASER|AFERI\w*|MEDI\w*).*QUEBRA\b|QUEBRA\b.*FERR|(MEDI|AFERI|ZERAMENT)\w*.*FERR/],
-            ['Fixação / queda de ferramenta', /(CAI|CAINDO|CAIU|QUEDA|DERRUB\w*|SOLT\w*|CLAMP|FIXA\w*|PRENDE\w*|TRAVA|PRESA|PINCA).*FERR|FERR\w*.*(CAI|CAINDO|CAIU|QUEDA|SOLT\w*|CLAMP|FIXA\w*|PRESA)\b/],
+            ['ATC / troca de ferramenta', /(CAI|CAINDO|CAIU|QUEDA|DERRUB\w*|SOLT\w*|CLAMP|FIXA\w*|PRENDE\w*|TRAVA|PRESA|PINCA).*FERR|FERR\w*.*(CAI|CAINDO|CAIU|QUEDA|SOLT\w*|CLAMP|FIXA\w*|PRESA)\b/],
             ['ATC / troca de ferramenta', /\bATC|TROCA\w*.*FERR|FERR\w*.*TROCA|\bFERRAMENTAS?\b|\bBRACO\b|\bSUB POT\b/],
             ['Pallet / APC', /\bAPC|PALL?E?TE?S?\b|\bPW\b/],
             ['Refrigeração de alta pressão', /\bALT[AO] (DE )?PRESS|(PRESSAO|BOMBA).*\bALTA\b/],
@@ -1684,11 +1685,77 @@
             return rule ? rule[0] : FAILURE_GROUP_OTHER;
         }
 
+        // LEITURA DOS INSUMOS: usada quando o título é vago ("FALHA NO SENSOR", "ALARME") e não diz qual é o subconjunto.
+        // Um título claro não é trocado pelos insumos, porque eles também citam peças vizinhas, testes e limpeza.
+        const VAGUE_FAILURE_GROUPS = new Set([FAILURE_GROUP_OTHER, 'Botão / pedal / acionamento', 'Elétrica / disjuntor / motor', 'Sensor / sinal', 'Válvula / cilindro',
+            'Não liga / desliga sozinha', 'Bomba / pressão', 'Máquina travada / parando', 'Folga / desgaste / fixação mecânica', 'Alinhamento / ajuste', 'Pneumática / ar', 'Segurança / emergência']);
+        const VAGUE_LEAK_GROUPS = new Set(['Vazamento (não especificado)', 'Vazamento de óleo (tipo não informado)']);
+        // [grupo, palavras procuradas nos insumos]
+        const SUPPLY_EVIDENCE = [
+            ['ATC / troca de ferramenta', /\bATC\b|\bAT C\b|\bTROCADOR(ES)?\b|\bBRACO\b(?! D[OA] (ROBO|MARPOSS))|\bTROCAS? (DE|DA|DAS) FERRAMENTAS?\b|\bMAGAZINE\b|\bPOTE?S?\b/g],
+            ['Pallet / APC', /\bAPC\b|\bPALLETS?\b|\bPALETE?S?\b|\bPW\b/g],
+            ['Robô / garra', /\bROBOS?\b|\bGARRAS?\b/g],
+            ['Torre', /\bTORRES?\b/g],
+            ['Mesa / giro da mesa', /\bMESAS?\b/g],
+            ['Spindle / fuso', /\bSPINDLE\b|\bFUSO\b/g],
+            ['Eixos / servo', /\bEIXOS? [XYZABCW]\b/g],
+            ['Sistema hidráulico', /\bHIDRAULIC[OA]S?\b/g],
+            ['Refrigeração de alta pressão', /\bALTA PRESSAO\b/g],
+            ['Refrigeração / solúvel', /\bREFRIGERACAO\b|\bM8\b/g],
+            ['Transportador de cavaco', /\bTRANSPORTADOR\b/g],
+            ['Esteira / calha / alimentação de peças', /\bESTEIRAS?\b|\bINTRODUTOR\b|\bALIMENTADOR\b/g],
+            ['Laser / gravação', /\bLASER\b|\bGRAVADORA\b/g],
+            ['Lavadora / lavagem', /\bLAVADORA\b|\bCESTO\b/g],
+            ['Lubrificação', /\b(BOMBA|UNIDADE|SISTEMA|FALTA|CENTRAL|LINHA) (DE |DA )?LUBRIFICACAO\b/g],
+            ['Dispositivo / fixação de peça', /(?<!PASSADO PARA )\bDISPOSITIVO\b/g],
+            ['Porta da máquina', /(?<!ABERT[OA] (A )?|ABRIR (A )?)\bPORTAS?\b(?! (DO |DA )?(ATC|OPERADOR|MAGAZINE))/g],
+            ['Poka-yoke / câmera', /\bPOKA\b|\bCAMERA\b/g]
+        ];
+        const LEAK_EVIDENCE = [
+            ['Vazamento de solúvel / refrigerante', /\bSOLUVEL\b|\bCALHAS?\b|\bCANALETAS?\b|\bGALERIAS?\b|\bALTA PRESSAO\b|\bREFRIGERACAO\b|\bM8\b/],
+            ['Vazamento hidráulico', /\bHIDRAULIC[OA]S?\b/],
+            ['Vazamento de ar', /\bVAZAMENTO DE AR\b|\bAR COMPRIMIDO\b|\bMANGUEIRA (DE|DO) AR\b|\bPNEUMATIC[OA]S?\b/]
+        ];
+
+        function normalizeSupplyText(supplies) {
+            return cleanSolutionText(supplies).split(/[.;\n]+/).map(normalizeFailureText)
+                .filter(sentence => !/OUTRA MAQUINA|OUTRO EQUIPAMENTO|SOLICITADO ATENDIMENTO/.test(sentence)).join(' ');
+        }
+
+        // Subconjunto mais citado nos insumos; em caso de empate não decide.
+        function findSupplySubsystem(text) {
+            const ranking = SUPPLY_EVIDENCE.map(([group, pattern]) => ({ group, mentions: (text.match(pattern) || []).length }))
+                .filter(item => item.mentions > 0).sort((a, b) => b.mentions - a.mentions);
+            if (ranking.length === 0 || (ranking.length > 1 && ranking[0].mentions === ranking[1].mentions)) return null;
+            return ranking[0].group;
+        }
+
+        // Classifica pelo título e, quando ele não basta, pelos insumos. "source" informa quem decidiu.
+        function classifyOrder(title, supplies) {
+            const titleGroup = classifyFailure(title);
+            const byTitle = { group: titleGroup, source: 'titulo' };
+            if (!supplies) return byTitle;
+            let group = null;
+            if (VAGUE_LEAK_GROUPS.has(titleGroup)) {
+                const text = `${normalizeFailureText(title)} ${normalizeSupplyText(supplies)}`;
+                const matches = LEAK_EVIDENCE.filter(([, pattern]) => pattern.test(text));
+                if (matches.length === 1) group = matches[0][0];
+            } else if (VAGUE_FAILURE_GROUPS.has(titleGroup)) {
+                group = findSupplySubsystem(normalizeSupplyText(supplies));
+            } else if (titleGroup === 'Porta da máquina') {
+                if (/\bPORTAS? (DO |DA )?(ATC|TROCADOR|MAGAZINE)\b/.test(normalizeSupplyText(supplies))) group = 'ATC / troca de ferramenta';
+            } else if (titleGroup === 'ATC / troca de ferramenta' && !/\bATC|\bAT C\b|TROCA|MAGAZIN|\bPOTE?S?\b/.test(normalizeFailureText(title))) {
+                // Tornos: ferramenta solta ou caindo pode ser da torre, e não do ATC.
+                if (findSupplySubsystem(normalizeSupplyText(supplies)) === 'Torre') group = 'Torre';
+            }
+            return group && group !== titleGroup ? { group, source: 'insumos' } : byTitle;
+        }
+
         // Devolve o mesmo formato que a IA devolvia, para alimentar o gráfico de Pareto.
         function groupFailuresLocally(orders) {
             const groups = new Map();
             orders.forEach((order, index) => {
-                const problemGroup = classifyFailure(order.title);
+                const problemGroup = classifyOrder(order.title, order.solution).group;
                 if (!groups.has(problemGroup)) groups.set(problemGroup, { problemGroup, frequency: 0, totalHours: 0, orderIds: [] });
                 const group = groups.get(problemGroup);
                 group.frequency += 1;
@@ -1991,6 +2058,7 @@ async function analyzeWithGemini(ordersData, buttonElement) {
                                     <td class="px-2 py-1">${order.serviceOrder}</td>
                                     <td class="px-2 py-1">
                                         <a class="order-title-toggle pareto-order-title-toggle" data-target-row-id="pareto-solution-row-${originalIndex}-${orderIndex}">${order.title}</a>
+                                        ${classifyOrder(order.title, order.solution).source === 'insumos' ? '<span class="ml-1 px-1.5 py-0.5 text-xs rounded bg-indigo-100 text-indigo-700 dark:bg-indigo-900 dark:text-indigo-200" title="O título é vago; o grupo foi definido pelo texto dos insumos">via insumos</span>' : ''}
                                     </td>
                                     <td class="px-2 py-1">${formatDateTime(order.startDateTime)}</td>
                                     <td class="px-2 py-1 text-right">${order.downtime.toFixed(2)}</td>
@@ -2629,7 +2697,7 @@ async function analyzeWithGemini(ordersData, buttonElement) {
             return jsonData.filter(row => {
                 const sameMachine = String(row[column.machine]) === String(machineId);
                 const sameModel = model && String(row[column.name] || '').trim().toUpperCase() === model;
-                return (sameMachine || sameModel) && classifyFailure(row[column.title] || '') === group;
+                return (sameMachine || sameModel) && classifyOrder(row[column.title] || '', row[column.solution] || '').group === group;
             }).map(row => ({
                 machineId: String(row[column.machine]), serviceOrder: row[column.order] || 'N/A', title: row[column.title] || 'N/A',
                 solution: row[column.solution] || '', downtime: parseDurationToHours(row[column.downtime]),
@@ -2696,7 +2764,7 @@ async function analyzeWithGemini(ordersData, buttonElement) {
             }
             // O grupo pode ter sido renomeado ou editado à mão: usa o tipo de falha predominante nas ordens.
             const counts = new Map();
-            orders.forEach(o => { const g = classifyFailure(o.title); counts.set(g, (counts.get(g) || 0) + 1); });
+            orders.forEach(o => { const g = classifyOrder(o.title, o.solution).group; counts.set(g, (counts.get(g) || 0) + 1); });
             const mainGroup = [...counts].sort((a, b) => b[1] - a[1])[0][0];
             const machineData = lastResults.find(res => String(res.machineId) === String(machineId));
             const history = mainGroup === FAILURE_GROUP_OTHER ? [] : findGuideHistory(mainGroup, machineId, machineData && machineData.description);
