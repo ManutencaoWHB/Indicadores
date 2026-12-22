@@ -269,6 +269,146 @@
                 page-break-after: always;
             }
         }
+
+        /* ===== CELULAR: tudo abaixo vale só para telas de até 767px; o visual do computador não muda. ===== */
+        .mobile-only { display: none; }
+        @media screen and (max-width: 767px) {
+            .mobile-only { display: block; }
+            body > div.flex { height: 100dvh; }
+            main { min-width: 0; }
+            .mobile-topbar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 0.75rem; padding: 0.5rem 0.75rem; }
+            .mobile-topbar button { padding: 0.5rem; }
+            .page-content .container { padding: 0.75rem; }
+            .page-content h1 { font-size: 1.35rem; line-height: 1.75rem; }
+            .page-content h2 { font-size: 1.1rem; line-height: 1.5rem; }
+            .page-content header.text-center { margin-bottom: 0.75rem; }
+            .page-content header.text-center p { font-size: 0.85rem; line-height: 1.25rem; margin-top: 0.25rem; }
+            #analyzer-page h1, #dashboard-page h1, #top-stops-page h1 { display: none; }
+
+            /* Filtros recolhidos: o toque no título abre e fecha. */
+            #analysis-section { margin-top: 0; padding: 0.875rem; }
+            #analysis-section > h2 { display: flex; justify-content: space-between; align-items: center; margin: 0; padding: 0.25rem 0; cursor: pointer; }
+            #analysis-section > h2::after { content: 'Fechar ▲'; font-size: 0.8rem; font-weight: 600; color: #6366f1; }
+            #analysis-section.mobile-collapsed > h2::after { content: 'Alterar ▼'; }
+            #analysis-section.mobile-collapsed > *:not(h2):not(#mobile-period) { display: none; }
+            #analysis-section > .grid { grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-top: 0.75rem; }
+            #analysis-section > .grid > .lg\:col-span-2 { grid-column: 1 / -1; }
+            #analysis-section input, #analysis-section select { min-width: 0; font-size: 16px; }
+            #analysis-section input[type="date"] { padding-left: 0.375rem; padding-right: 0.25rem; }
+            #mobile-period { font-size: 0.85rem; color: #6b7280; }
+            .dark #mobile-period { color: #9ca3af; }
+
+            /* Resumo e botões de gráficos em três colunas. */
+            #results-section { margin-top: 1rem; }
+            #results-section > h2 { display: none; }
+            #kpi-summary-section { grid-template-columns: repeat(3, 1fr); gap: 0.5rem; margin-bottom: 1rem; }
+            #kpi-summary-section > div { display: flex; flex-direction: column; justify-content: space-between; padding: 0.5rem; }
+            #kpi-summary-section h4 { font-size: 0.7rem; line-height: 0.95rem; }
+            #kpi-summary-section p { font-size: 1.5rem; line-height: 2rem; }
+            #kpi-chart-buttons-asset, #kpi-chart-buttons-cc { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
+            #kpi-chart-buttons-asset button, #kpi-chart-buttons-cc button { padding: 0.6rem 0.25rem; font-size: 0.75rem; line-height: 1rem; }
+
+            /* Tabela de máquinas em cartões. */
+            #results-table-container { padding: 0; overflow: visible; background: transparent; border: 0; box-shadow: none; }
+            .results-main-table, .results-main-table > tbody { display: block; background: transparent !important; border: 0; }
+            .results-main-table > colgroup, .results-main-table > thead { display: none; }
+            .results-main-table > tbody > tr.main-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem 0.25rem; margin-top: 0.625rem; padding: 0.75rem; border: 1px solid #e5e7eb; border-radius: 0.75rem; background: #ffffff; cursor: pointer; }
+            .dark .results-main-table > tbody > tr.main-row { border-color: #374151; background: #1f2937; }
+            .results-main-table > tbody > tr.main-row.mobile-extra { display: none; }
+            .results-main-table > tbody > tr.main-row > td { padding: 0; white-space: normal; min-width: 0; }
+            .main-row > td:nth-child(1) { grid-area: 1 / 4; text-align: right; color: #6366f1; }
+            .main-row > td:nth-child(2) { grid-area: 1 / 1 / 2 / 3; font-size: 1rem; font-weight: 700; align-self: center; }
+            .main-row > td:nth-child(3) { grid-area: 2 / 1 / 3 / 5; font-size: 0.8rem; line-height: 1.1rem; }
+            .main-row > td:nth-child(6) { grid-area: 1 / 3; align-self: center; text-align: right; }
+            .main-row > td:nth-child(4) { grid-area: 3 / 1; }
+            .main-row > td:nth-child(5) { grid-area: 3 / 2; }
+            .main-row > td:nth-child(8) { grid-area: 3 / 3; }
+            .main-row > td:nth-child(9) { grid-area: 3 / 4; }
+            .main-row > td:nth-child(7) { grid-area: 4 / 1 / 5 / 3; }
+            .main-row > td:nth-child(10) { grid-area: 4 / 3 / 5 / 5; }
+            .main-row > td:nth-child(n+4):not(:nth-child(6))::before { display: block; font-size: 0.68rem; font-weight: 500; line-height: 1rem; color: #6b7280; }
+            .dark .main-row > td:nth-child(n+4):not(:nth-child(6))::before { color: #9ca3af; }
+            .main-row > td:nth-child(4)::before { content: 'H. paradas'; }
+            .main-row > td:nth-child(5)::before { content: 'Paradas'; }
+            .main-row > td:nth-child(7)::before { content: 'Tendência (5 sem.)'; }
+            .main-row > td:nth-child(8)::before { content: 'MTBF (h)'; }
+            .main-row > td:nth-child(9)::before { content: 'MTTR (h)'; }
+            .main-row > td:nth-child(10)::before { content: 'Última parada'; }
+            .results-main-table .details-row[style*="table-row"], .results-main-table .details-row[style*="table-row"] > td { display: block !important; }
+            .results-main-table .details-row { margin: 0.25rem 0 0.5rem; border-radius: 0.75rem; overflow: hidden; }
+            .details-row > td > .p-4 { padding: 0.75rem; }
+            .details-row h4 + div, .details-row .flex.justify-between { flex-wrap: wrap; gap: 0.5rem; }
+            .export-excel-button, .print-button, .pareto-analysis-button, .solution-guide-button, .export-pareto-details-button { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.4rem 0.6rem !important; border: 1px solid currentColor; font-size: 0.75rem; }
+            .export-excel-button::after, .export-pareto-details-button::after { content: 'Excel'; }
+            .print-button::after { content: 'Imprimir'; }
+            .pareto-analysis-button::after { content: 'Pareto'; }
+            .solution-guide-button::after { content: 'Soluções'; }
+            .pareto-analysis-button, .solution-guide-button { background: #4f46e5; color: #ffffff !important; border-color: #4f46e5; }
+            #mobile-sort { display: flex; gap: 0.5rem; margin-top: 1rem; }
+            #mobile-sort select { flex: 1; min-width: 0; font-size: 16px; }
+
+            /* Listas de ordens: título em cima; OS, data e duração embaixo. */
+            .machine-orders-table, .machine-orders-table > tbody { display: block; }
+            .machine-orders-table > colgroup, .machine-orders-table > thead { display: none; }
+            .machine-orders-table > tbody > tr:not(.solution-row) { display: grid; grid-template-columns: auto 1fr auto; gap: 0.125rem 0.75rem; padding: 0.6rem 0; font-size: 0.8rem; }
+            .machine-orders-table > tbody > tr > td { padding: 0; }
+            .machine-orders-table > tbody > tr:not(.solution-row) > td:nth-child(2) { grid-area: 1 / 1 / 2 / 4; font-size: 0.875rem; font-weight: 600; }
+            .machine-orders-table > tbody > tr:not(.solution-row) > td:nth-child(1)::before { content: 'OS '; }
+            .machine-orders-table > tbody > tr:not(.solution-row) > td:nth-child(4)::after { content: ' h'; }
+            .machine-orders-table .solution-row[style*="table-row"], .machine-orders-table .solution-row[style*="table-row"] > td { display: block !important; }
+            .machine-orders-table .solution-row { border-top: 0; padding-bottom: 0.6rem; font-size: 0.85rem; }
+
+            /* Detalhes do dia. */
+            .daily-orders-table, .daily-orders-table > tbody { display: block; }
+            .daily-orders-table > thead { display: none; }
+            .daily-orders-table > tbody > tr { display: grid; grid-template-columns: auto 1fr auto; gap: 0.125rem 0.75rem; padding: 0.6rem 0; font-size: 0.8rem; }
+            .daily-orders-table > tbody > tr > td { padding: 0; white-space: normal; }
+            .daily-orders-table td:nth-child(1) { grid-area: 1 / 1; font-weight: 700; }
+            .daily-orders-table td:nth-child(2) { grid-area: 1 / 2; }
+            .daily-orders-table td:nth-child(7) { grid-area: 1 / 3; font-weight: 700; }
+            .daily-orders-table td:nth-child(7)::after { content: ' h'; }
+            .daily-orders-table td:nth-child(5) { grid-area: 2 / 1 / 3 / 4; font-size: 0.875rem; }
+            .daily-orders-table td:nth-child(4) { grid-area: 3 / 1; }
+            .daily-orders-table td:nth-child(4)::before { content: 'OS '; }
+            .daily-orders-table td:nth-child(6) { grid-area: 3 / 2 / 4 / 4; }
+            .daily-orders-table td:nth-child(3) { display: none; }
+
+            /* Janelas ocupam a tela toda, com o botão Fechar sempre à vista. */
+            #pareto-modal > div, #kpi-chart-modal > div, #daily-details-modal > div, #solution-guide-modal > div { top: 0; width: 100%; min-height: 100%; padding: 0.75rem 0.75rem 0; border: 0; border-radius: 0; }
+            #pareto-modal > div > div, #kpi-chart-modal > div > div, #daily-details-modal > div > div, #solution-guide-modal > div > div { margin-top: 0; }
+            #pareto-modal .px-7, #kpi-chart-modal .px-7 { padding-left: 0; padding-right: 0; }
+            #pareto-modal-title { font-size: 0.95rem; line-height: 1.3rem; text-align: left; padding: 0 2.5rem 0 0; }
+            #daily-details-modal-title, #solution-guide-title { padding: 0 2.5rem; font-size: 1rem; }
+            #daily-details-modal-title { padding: 0 5rem 0 0; text-align: left; }
+            #pareto-details-container, #daily-details-table-container, #solution-guide-content { max-height: none; overflow: visible; padding-left: 0; padding-right: 0; }
+            #pareto-sort-controls { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.5rem; }
+            #pareto-sort-controls > span { width: 100%; margin: 0; }
+            #pareto-sort-controls > button { margin: 0; padding: 0.5rem 0.75rem; }
+            #kpi-filter-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem; margin: 0.75rem 0; }
+            #kpi-filter-controls > * { margin: 0 !important; }
+            #kpi-filter-controls > span { width: 100%; }
+            #kpi-filter-controls > button { padding: 0.5rem 0.6rem; }
+            #new-category-dropzone { display: none; }
+            #new-category-modal > div, #rename-category-modal > div { width: calc(100% - 1.5rem); max-width: 24rem; }
+            #pareto-modal .items-center.px-4.py-3, #kpi-chart-modal .items-center.px-4.py-3, #daily-details-modal .items-center.px-4.py-3, #solution-guide-modal .items-center.px-4.py-3 { position: sticky; bottom: 0; padding: 0.625rem 0; background: #ffffff; }
+            .dark #pareto-modal .items-center.px-4.py-3, .dark #kpi-chart-modal .items-center.px-4.py-3, .dark #daily-details-modal .items-center.px-4.py-3, .dark #solution-guide-modal .items-center.px-4.py-3 { background: #1f2937; }
+
+            /* Gráficos do Dashboard e do Top Paradas. */
+            #dashboard-page .container { display: flex; flex-direction: column; gap: 1.5rem; }
+            #dashboard-page .container > * { margin: 0 !important; width: 100%; }
+            #dashboard-page h2 { padding: 0 2.25rem; }
+            #kpi-trend-section .grid { grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
+            #kpi-trend-container, #dashboard-pareto-container, #dashboard-daily-pareto-container { padding: 0.625rem; }
+            #kpi-trend-container, #dashboard-daily-pareto-container { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+            #dashboard-pareto-slider { height: 1.5rem; }
+            .mobile-hint { margin: 0.5rem 0 0; text-align: center; font-size: 0.78rem; color: #6b7280; }
+            .dark .mobile-hint { color: #9ca3af; }
+            #top-stops-report-content > section { padding: 0.75rem; }
+            .top-stops-logo { width: 54px; }
+            .top-stops-report-card h2 { font-size: 1rem; line-height: 1.3rem; }
+            body:not(.printing-top-stops) .top-stops-chart-wrap { min-height: 0; }
+            .top-stops-list > li { padding: 0.5rem 0; border-top: 1px solid #e5e7eb; font-size: 0.8rem; line-height: 1.15rem; }
+        }
     </style>
 </head>
 <body class="antialiased bg-gray-100 dark:bg-gray-900 text-gray-800 dark:text-gray-200 transition-colors duration-300">
@@ -323,6 +463,12 @@
     <div id="sidebar-overlay" class="fixed inset-0 bg-black bg-opacity-50 z-30 hidden md:hidden"></div>
 
     <main class="flex-1 overflow-y-auto">
+        <header class="mobile-topbar border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 md:hidden no-print">
+            <button id="menu-toggle-btn" aria-label="Abrir menu" class="text-gray-500 dark:text-gray-400 focus:outline-none">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+            </button>
+            <span id="mobile-page-title" class="font-bold text-gray-900 dark:text-white">Indicadores de Manutenção</span>
+        </header>
         <div id="dashboard-page" class="page-content hidden">
              <div class="container mx-auto p-4 sm:p-6 lg:p-8 space-y-8">
                 <header class="text-center relative">
@@ -376,6 +522,7 @@
                      <div id="kpi-trend-container" class="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700">
                         <canvas id="kpi-trend-canvas"></canvas>
                     </div>
+                    <p class="mobile-only mobile-hint">Arraste o gráfico para o lado para ver os períodos anteriores.</p>
                 </div>
 
                 <div id="dashboard-pareto-machine-section" class="hidden">
@@ -404,6 +551,7 @@
                      <div id="dashboard-daily-pareto-container" class="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700">
                         <canvas id="dashboard-daily-pareto-canvas"></canvas>
                     </div>
+                    <p id="mobile-daily-hint" class="mobile-only mobile-hint"></p>
                 </div>
 
                 <div id="dashboard-no-data" class="text-center mt-8 p-8 bg-white dark:bg-gray-800 rounded-xl shadow-lg">
@@ -449,6 +597,7 @@
                         <div class="top-stops-chart-wrap mt-4">
                             <canvas id="top-stops-fab1-canvas"></canvas>
                         </div>
+                        <ol id="top-stops-fab1-list" class="top-stops-list mobile-only no-print mt-3"></ol>
                     </section>
 
                     <section id="top-stops-fab3-card" class="top-stops-report-card p-5">
@@ -462,17 +611,13 @@
                         <div class="top-stops-chart-wrap mt-4">
                             <canvas id="top-stops-fab3-canvas"></canvas>
                         </div>
+                        <ol id="top-stops-fab3-list" class="top-stops-list mobile-only no-print mt-3"></ol>
                     </section>
                 </div>
             </div>
         </div>
 
         <div id="analyzer-page" class="page-content">
-            <header class="p-4 border-b dark:border-gray-700 md:hidden">
-                <button id="menu-toggle-btn" class="text-gray-500 dark:text-gray-400 focus:outline-none">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
-                </button>
-            </header>
             <div class="container mx-auto p-4 sm:p-6 lg:p-8">
                 <header class="text-center mb-8 relative">
                     <h1 class="text-3xl sm:text-4xl font-bold text-gray-900 dark:text-white">Indicadores de Manutenção</h1>
@@ -482,8 +627,9 @@
                     <p class="text-gray-500 dark:text-gray-400">Por favor, carregue uma planilha no menu lateral para começar.</p>
                 </div>
 
-                <div id="analysis-section" class="hidden mt-8 max-w-7xl mx-auto bg-white dark:bg-gray-800 p-6 sm:p-8 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700">
+                <div id="analysis-section" class="mobile-collapsed hidden mt-8 max-w-7xl mx-auto bg-white dark:bg-gray-800 p-6 sm:p-8 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700">
                     <h2 class="text-2xl font-bold mb-6 text-gray-900 dark:text-white">Configurações da Análise</h2>
+                    <p id="mobile-period" class="mobile-only"></p>
                     
                     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-4">
                         <div>
@@ -636,6 +782,17 @@
                         </div>
                     </div>
 
+                    <div id="mobile-sort" class="md:hidden">
+                        <select id="mobile-sort-select" aria-label="Ordenar máquinas" class="p-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-200 rounded-md shadow-sm">
+                            <option value="totalDowntime|desc">Mais horas paradas</option>
+                            <option value="totalEvents|desc">Mais paradas</option>
+                            <option value="availability|asc">Menor disponibilidade</option>
+                            <option value="mtbf|asc">Menor MTBF</option>
+                            <option value="mttr|desc">Maior MTTR</option>
+                            <option value="lastStopTime|desc">Parada mais recente</option>
+                            <option value="machineId|asc">Código da máquina</option>
+                        </select>
+                    </div>
                     <div id="results-table-container" class="mt-6 overflow-x-auto bg-white dark:bg-gray-800 p-6 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700"></div>
                 </div>
 
@@ -682,6 +839,7 @@
                 <div id="pareto-chart-container">
                     </div>
             </div>
+            <p class="mobile-only mobile-hint">Toque em uma barra para ver as ordens e as soluções.</p>
             <div id="new-category-dropzone" class="text-center p-4 my-2 border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg text-gray-500 dark:text-gray-400">
                 Arraste um item aqui para criar uma nova categoria
             </div>
@@ -1397,6 +1555,7 @@
                 }
             });
 
+            document.getElementById('mobile-period').textContent = `${getFormattedAnalysisPeriod()} · ${lastResults.length} máquinas`;
             domElements.summaryAvailability.textContent = availabilityOffGoal;
             domElements.summaryMttr.textContent = mttrOffGoal;
             domElements.summaryMtbf.textContent = mtbfOffGoal;
@@ -1406,6 +1565,7 @@
             const maxMachines = lastResults.length > 1 ? lastResults.length : 1;
             domElements.dashboardParetoSlider.max = maxMachines;
             const initialSliderValue = Math.min(10, maxMachines);
+            updateDashboardSliderMax();
             domElements.dashboardParetoSlider.value = initialSliderValue;
             domElements.dashboardParetoSliderValue.textContent = initialSliderValue;
 
@@ -1858,6 +2018,112 @@ async function analyzeWithGemini(ordersData, buttonElement) {
             return `Análise de Pareto para o Ativo: ${machineLabel} | Período: ${periodLabel}`;
         }
 
+        // ===== CELULAR: gráficos e listas adaptados para telas de até 767px. =====
+        const mobileQuery = window.matchMedia('screen and (max-width: 767px)');
+        const MOBILE_CARDS_STEP = 20;
+        const MOBILE_MAX_BARS = 40;
+        const MOBILE_MAX_DAYS = 60;
+        let forceDesktopCharts = false;
+        const isMobileView = () => mobileQuery.matches && !forceDesktopCharts;
+
+        // Define altura/largura da caixa do gráfico; sem tamanho, volta ao comportamento do computador.
+        function sizeChartBox(canvas, size) {
+            let box = canvas.parentElement;
+            if (!box.classList.contains('chart-box')) {
+                if (!size) return;
+                box = document.createElement('div');
+                box.className = 'chart-box';
+                box.style.position = 'relative';
+                canvas.replaceWith(box);
+                box.appendChild(canvas);
+            }
+            box.style.height = size?.height ? `${size.height}px` : '';
+            box.style.width = size?.width ? `${size.width}px` : '';
+        }
+
+        // Recebe a configuração de um gráfico de colunas e devolve a versão com barras deitadas.
+        function toMobileBars(config, rowHeight) {
+            const { x: categoryScale, y: valueScale } = config.options.scales;
+            const labels = config.data.labels;
+            config.data.datasets = config.data.datasets.filter(dataset => dataset.yAxisID !== 'y1');
+            config.data.datasets.forEach(dataset => { delete dataset.yAxisID; });
+            Object.assign(config.options, {
+                indexAxis: 'y',
+                maintainAspectRatio: false,
+                devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+                interaction: { mode: 'index', axis: 'y', intersect: false },
+                layout: { padding: { right: 36 } },
+                scales: {
+                    x: { ...valueScale, position: 'bottom', title: { display: false } },
+                    y: {
+                        ...categoryScale,
+                        ticks: { ...categoryScale.ticks, autoSkip: false, font: { size: 11 }, callback: (value, index) => wrapChartLabel(String(labels[index]), 18) }
+                    }
+                }
+            });
+            Object.assign(config.options.plugins.datalabels, { rotation: 0, clip: false, clamp: false });
+            if (config.options.plugins.title) config.options.plugins.title.display = false;
+            return { height: labels.length * rowHeight + 80 };
+        }
+
+        // Gráficos por data: mantém as colunas e deixa rolar para o lado, começando pelo período mais recente.
+        function toMobileTimeline(config, canvas, columnWidth) {
+            const container = canvas.closest('#kpi-trend-container, #dashboard-daily-pareto-container');
+            const available = container.clientWidth ? container.clientWidth - 20 : 0;
+            const width = Math.max(available, config.data.labels.length * columnWidth);
+            Object.assign(config.options, { maintainAspectRatio: false, devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2) });
+            Object.assign(config.options.plugins.legend, { position: 'bottom', align: 'end' });
+            if (config.options.plugins.title) config.options.plugins.title.display = false;
+            Object.values(config.options.scales).forEach(scale => { if (scale.title) scale.title.display = false; });
+            sizeChartBox(canvas, { height: 320, width });
+            requestAnimationFrame(() => { container.scrollLeft = container.scrollWidth; });
+        }
+
+        // Mostra as máquinas aos poucos, para a lista não ficar enorme no celular.
+        function showMoreMobileCards() {
+            const hiddenRows = [...document.querySelectorAll('#results-tbody > .mobile-extra')];
+            hiddenRows.slice(0, MOBILE_CARDS_STEP).forEach(row => row.classList.remove('mobile-extra'));
+            const remaining = Math.max(0, hiddenRows.length - MOBILE_CARDS_STEP);
+            const button = document.getElementById('mobile-show-more');
+            if (remaining === 0) button.remove();
+            else button.textContent = `Mostrar mais máquinas (faltam ${remaining})`;
+        }
+
+        function initializeMobileView() {
+            const filters = domElements.analysisSection;
+            filters.querySelector('h2').addEventListener('click', () => {
+                if (isMobileView()) filters.classList.toggle('mobile-collapsed');
+            });
+            domElements.analyzeButton.addEventListener('click', () => filters.classList.add('mobile-collapsed'));
+            document.getElementById('mobile-sort-select').addEventListener('change', event => {
+                const [column, direction] = event.target.value.split('|');
+                sortState.column = column;
+                sortState.direction = direction;
+                if (lastResults.length > 0) sortAndRenderResults();
+            });
+            // Ao cruzar o limite (girar o aparelho ou redimensionar a janela), refaz os gráficos no formato certo.
+            mobileQuery.addEventListener('change', () => {
+                if (document.body.classList.contains('printing-top-stops')) return;
+                if (lastResults.length > 0) {
+                    updateDashboardSliderMax();
+                    generateDashboardPareto();
+                    generateDailyParetoChart();
+                    generateKpiTrendChart();
+                }
+                if (!domElements.topStopsPage.classList.contains('hidden')) generateTopStopsReport();
+                if (!domElements.paretoModal.classList.contains('hidden')) {
+                    createParetoChart(currentParetoData, currentParetoMachineId, domElements.sortByFrequencyButton.classList.contains('bg-indigo-600') ? 'frequency' : 'hours');
+                }
+                domElements.kpiChartModal.classList.add('hidden');
+            });
+        }
+
+        function updateDashboardSliderMax() {
+            const slider = domElements.dashboardParetoSlider;
+            slider.max = isMobileView() ? Math.min(MOBILE_MAX_BARS, Math.max(lastResults.length, 1)) : Math.max(lastResults.length, 1);
+            domElements.dashboardParetoSliderValue.textContent = slider.value;
+        }
+
         // Quebra o nome do grupo em linhas curtas para caber embaixo das barras.
         function wrapChartLabel(text, maxChars) {
             return text.split(' ').reduce((lines, word) => {
@@ -1904,7 +2170,7 @@ async function analyzeWithGemini(ordersData, buttonElement) {
             const gridColor = isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)';
             const maxValue = Math.max(...hoursData, ...frequencyData);
 
-            paretoChartInstance = new Chart(canvas.getContext('2d'), {
+            const chartConfig = {
                 type: 'bar',
                 data: {
                     labels: labels,
@@ -1992,7 +2258,12 @@ async function analyzeWithGemini(ordersData, buttonElement) {
                         }
                     }
                 }
-            });
+            };
+            if (isMobileView()) {
+                sizeChartBox(canvas, toMobileBars(chartConfig, 62));
+                chartConfig.options.scales.y.ticks.callback = (value, index) => [...wrapChartLabel(labels[index], 18), `Últ. evt. ${lastEvents[index]}`];
+            }
+            paretoChartInstance = new Chart(canvas.getContext('2d'), chartConfig);
 
             domElements.paretoModalTitle.textContent = getParetoTitle(machineId);
             domElements.paretoModal.classList.remove('hidden');
@@ -2074,6 +2345,7 @@ async function analyzeWithGemini(ordersData, buttonElement) {
             domElements.paretoDetailsContainer.innerHTML = detailsHTML;
             addParetoDetailsEventListeners();
             addDragAndDropListeners();
+            if (isMobileView()) domElements.paretoDetailsContainer.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
         
         function renderResultsTable(results) {
@@ -2126,7 +2398,7 @@ async function analyzeWithGemini(ordersData, buttonElement) {
                     const machineIdSafe = String(res.machineId).replace(/[^a-zA-Z0-9]/g, '');
 
                     const sparklineHTML = generateSparkline(res.weeklyAvailability);
-                    tableHTML += `<tr class="main-row">
+                    tableHTML += `<tr class="main-row${resIndex >= MOBILE_CARDS_STEP ? ' mobile-extra' : ''}">
                         <td class="px-2 py-4"><span class="toggle-details" data-target="details-for-${machineIdSafe}">+</span></td>
                         <td class="px-2 py-4 whitespace-nowrap text-sm font-medium text-gray-900 dark:text-white">${res.machineId}</td>
                         <td class="px-2 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">${res.description}</td>
@@ -2180,7 +2452,11 @@ async function analyzeWithGemini(ordersData, buttonElement) {
                 });
             }
             tableHTML += `</tbody></table>`;
+            if (results.length > MOBILE_CARDS_STEP) {
+                tableHTML += `<button id="mobile-show-more" class="md:hidden mt-3 w-full py-3 rounded-lg font-semibold bg-indigo-600 text-white">Mostrar mais máquinas (faltam ${results.length - MOBILE_CARDS_STEP})</button>`;
+            }
             domElements.resultsTableContainer.innerHTML = tableHTML;
+            document.getElementById('mobile-show-more')?.addEventListener('click', showMoreMobileCards);
             addTableEventListeners();
         }
 
@@ -2194,6 +2470,12 @@ async function analyzeWithGemini(ordersData, buttonElement) {
                         sortState.column = column; sortState.direction = 'desc';
                     }
                     sortAndRenderResults();
+                });
+            });
+            // No celular, o cartão inteiro abre os detalhes.
+            document.querySelectorAll('.main-row').forEach(row => {
+                row.addEventListener('click', event => {
+                    if (isMobileView() && !event.target.closest('.toggle-details')) row.querySelector('.toggle-details').click();
                 });
             });
             document.querySelectorAll('.toggle-details').forEach(toggle => {
@@ -2495,6 +2777,12 @@ async function analyzeWithGemini(ordersData, buttonElement) {
                 sortedData = sortedData.slice(0, limit);
             }
             
+            // No celular, "Todos" fica limitado aos piores para continuar legível; a lista completa está nos cartões.
+            if (isMobileView() && sortedData.length > MOBILE_MAX_BARS) {
+                sortedData = sortedData.slice(0, MOBILE_MAX_BARS);
+                chartTitle += ` (${MOBILE_MAX_BARS} piores)`;
+            }
+
             const labels = sortedData.map(res => res.label);
             const values = sortedData.map(res => parseFloat(res[kpiType].toFixed(2)));
             
@@ -2510,7 +2798,7 @@ async function analyzeWithGemini(ordersData, buttonElement) {
             const maxValue = Math.max(...values, goal);
             const yAxisMax = kpiType === 'availability' ? 100 : maxValue * 1.25;
             
-            kpiChartInstance = new Chart(domElements.kpiChartCanvas.getContext('2d'), {
+            const chartConfig = {
                 type: 'bar',
                 plugins: [ChartDataLabels],
                 data: {
@@ -2571,7 +2859,11 @@ async function analyzeWithGemini(ordersData, buttonElement) {
                         }
                     }
                 }
-            });
+            };
+            sizeChartBox(domElements.kpiChartCanvas, isMobileView() ? toMobileBars(chartConfig, groupBy === 'costCenter' ? 44 : 32) : null);
+            // Disponibilidade fica perto de 100%: o número vai dentro da barra para não cobrir a linha da meta.
+            if (isMobileView() && kpiType === 'availability') Object.assign(chartConfig.options.plugins.datalabels, { align: 'start', color: '#FFFFFF' });
+            kpiChartInstance = new Chart(domElements.kpiChartCanvas.getContext('2d'), chartConfig);
             
             domElements.kpiChartModalTitle.textContent = chartTitle;
             domElements.kpiChartModal.classList.remove('hidden');
@@ -2790,6 +3082,11 @@ async function analyzeWithGemini(ordersData, buttonElement) {
             document.querySelectorAll('nav a').forEach(link => {
                 link.classList.remove('nav-active');
             });
+
+            // No celular, fecha o menu e mostra o nome da página na barra do topo.
+            domElements.sidebar.classList.add('-translate-x-full');
+            domElements.sidebarOverlay.classList.add('hidden');
+            document.getElementById('mobile-page-title').textContent = document.querySelector(`#${pageId} h1`)?.textContent || '';
 
             const activeLink = document.querySelector(`#nav-${pageId.replace('-page', '')}`);
             if (activeLink) {
@@ -3092,7 +3389,7 @@ async function getChatbotResponse(question, conversationHistory = []) {
             const textColor = isDarkMode ? '#E5E7EB' : '#1F2937';
             const gridColor = isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)';
 
-            dashboardParetoInstance = new Chart(domElements.dashboardParetoCanvas.getContext('2d'), {
+            const chartConfig = {
                 type: 'bar',
                 plugins: [ChartDataLabels],
                 data: {
@@ -3171,7 +3468,9 @@ async function getChatbotResponse(question, conversationHistory = []) {
                         }
                     }
                 }
-            });
+            };
+            sizeChartBox(domElements.dashboardParetoCanvas, isMobileView() ? toMobileBars(chartConfig, 32) : null);
+            dashboardParetoInstance = new Chart(domElements.dashboardParetoCanvas.getContext('2d'), chartConfig);
         }
 
         function generateDailyParetoChart() {
@@ -3240,7 +3539,7 @@ async function getChatbotResponse(question, conversationHistory = []) {
             const textColor = isDarkMode ? '#E5E7EB' : '#1F2937';
             const gridColor = isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)';
 
-            dailyParetoInstance = new Chart(domElements.dashboardDailyParetoCanvas.getContext('2d'), {
+            const chartConfig = {
                 type: 'bar',
                 plugins: [ChartDataLabels],
                 data: {
@@ -3336,7 +3635,29 @@ async function getChatbotResponse(question, conversationHistory = []) {
                         }
                     }
                 }
-            });
+            };
+            if (isMobileView()) {
+                // As quatro primeiras colunas (somas e médias) viram texto; ficam só os dias.
+                const skipped = 4 + Math.max(0, sortedDates.length - MOBILE_MAX_DAYS);
+                const [hoursSet, ordersSet] = chartConfig.data.datasets;
+                chartConfig.data.labels = labels.slice(skipped);
+                chartConfig.data.datasets = [
+                    { ...hoursSet, label: 'Horas paradas', data: downtimeData.slice(skipped), backgroundColor: 'rgba(219, 39, 119, 0.8)' },
+                    { ...ordersSet, label: 'Ordens', data: orderCountData.slice(skipped), backgroundColor: 'rgba(14, 165, 233, 0.8)' }
+                ];
+                delete chartConfig.options.scales.y_total;
+                chartConfig.options.interaction = { mode: 'index', intersect: false };
+                chartConfig.options.plugins.datalabels.font = { size: 10, weight: 'bold' };
+                chartConfig.options.onClick = (event, elements) => {
+                    if (elements.length > 0) displayDailyDetails(sortedDates[elements[0].index + skipped - 4]);
+                };
+                toMobileTimeline(chartConfig, domElements.dashboardDailyParetoCanvas, 46);
+                const format = value => value.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+                document.getElementById('mobile-daily-hint').innerHTML = `<b>Total do período:</b> ${format(totalDowntime)} h em ${format(totalOrders)} ordens<br><b>Média por dia:</b> ${format(averageDowntime)} h e ${format(averageOrders)} ordens<br>${sortedDates.length > MOBILE_MAX_DAYS ? `O gráfico mostra os últimos ${MOBILE_MAX_DAYS} dias com paradas. ` : ''}Arraste para o lado e toque em um dia para ver as ordens.`;
+            } else {
+                sizeChartBox(domElements.dashboardDailyParetoCanvas, null);
+            }
+            dailyParetoInstance = new Chart(domElements.dashboardDailyParetoCanvas.getContext('2d'), chartConfig);
         }
 
         function displayDailyDetails(dateStr) {
@@ -3361,7 +3682,7 @@ async function getChatbotResponse(question, conversationHistory = []) {
 
             const formatDateTime = (d) => d.toLocaleString('pt-BR', { timeZone: 'UTC', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
-            let tableHTML = `<table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-sm">
+            let tableHTML = `<table class="min-w-full daily-orders-table divide-y divide-gray-200 dark:divide-gray-700 text-sm">
                 <thead class="bg-gray-50 dark:bg-gray-700">
                     <tr>
                         <th class="px-2 py-2 text-left font-medium text-gray-500 dark:text-gray-300">Máquina</th>
@@ -3517,7 +3838,7 @@ async function getChatbotResponse(question, conversationHistory = []) {
                         <script>
                             window.onload = () => {
                                 window.print();
-                                window.close();
+                                ${isMobileView() ? '' : 'window.close();'}
                             };
                         <\/script>
                     </body>
@@ -3714,7 +4035,7 @@ async function getChatbotResponse(question, conversationHistory = []) {
             item.remove();
             if (section && !section.querySelector('li')) section.remove();
         }
-        window.onafterprint = () => window.close();
+        ${isMobileView() ? '' : 'window.onafterprint = () => window.close();'}
         setTimeout(() => window.print(), 100);
     };
 <\/script></body></html>`;
@@ -3877,7 +4198,7 @@ async function getChatbotResponse(question, conversationHistory = []) {
             const textColor = isDarkMode ? '#E5E7EB' : '#1F2937';
             const gridColor = isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)';
 
-            kpiTrendChartInstance = new Chart(domElements.kpiTrendCanvas.getContext('2d'), {
+            const chartConfig = {
                 type: 'bar',
                 plugins: [ChartDataLabels],
                 data: {
@@ -3962,7 +4283,10 @@ async function getChatbotResponse(question, conversationHistory = []) {
                         }
                     }
                 }
-            });
+            };
+            if (isMobileView()) toMobileTimeline(chartConfig, domElements.kpiTrendCanvas, 54);
+            else sizeChartBox(domElements.kpiTrendCanvas, null);
+            kpiTrendChartInstance = new Chart(domElements.kpiTrendCanvas.getContext('2d'), chartConfig);
         }
 
         function getTopStopsConfig() {
@@ -4152,6 +4476,12 @@ async function getChatbotResponse(question, conversationHistory = []) {
                 }
             }));
 
+            canvas.parentElement.style.height = isMobileView() ? `${Math.max(data.length, 2) * 52 + 60}px` : '';
+            document.getElementById(`top-stops-${factoryKey}-list`).innerHTML = data.map((item, index) => {
+                const titles = Array.from(new Set(item.orders.map(o => o.title).filter(Boolean))).join(' | ') || 'Sem título';
+                return `<li><b>${index + 1}. ${escapeGuideHtml(item.machineId)}</b> · ${item.totalDowntime.toFixed(2).replace('.', ',')} h · ${item.orders.length} OS<br>${escapeGuideHtml(titles)}</li>`;
+            }).join('');
+
             topStopsChartInstances[factoryKey] = new Chart(canvas.getContext('2d'), {
                 type: 'bar',
                 plugins: [ChartDataLabels],
@@ -4163,7 +4493,7 @@ async function getChatbotResponse(question, conversationHistory = []) {
                     indexAxis: 'y',
                     responsive: true,
                     maintainAspectRatio: false,
-                    layout: { padding: { right: 56 } },
+                    layout: { padding: { right: isMobileView() ? 44 : 56 } },
                     plugins: {
                         title: {
                             display: false
@@ -4198,13 +4528,17 @@ async function getChatbotResponse(question, conversationHistory = []) {
                         y: {
                             stacked: true,
                             afterFit: function(axis) {
-                                axis.width = 380; // Force a fixed 380px width for y-axis ticks area
+                                axis.width = isMobileView() ? 128 : 380; // Largura fixa para os nomes das máquinas
                             },
                             ticks: {
                                 color: '#4b5563',
                                 font: { weight: 'bold', size: 11 },
                                 callback: function(value) {
                                     const label = this.getLabelForValue(value);
+                                    if (isMobileView()) {
+                                        const item = data[value];
+                                        return item ? [String(item.machineId), ...wrapText(String(item.description), 16, 2)] : label;
+                                    }
                                     return label.split('\n');
                                 }
                             },
@@ -4235,7 +4569,9 @@ async function getChatbotResponse(question, conversationHistory = []) {
 
         function printTopStops(mode) {
             const cards = [domElements.topStopsFab1Card, domElements.topStopsFab3Card];
+            const wasMobile = isMobileView();
             document.body.classList.add('printing-top-stops');
+            if (wasMobile) { forceDesktopCharts = true; generateTopStopsReport(); }
             domElements.topStopsReportContent.classList.add('printable-top-stops');
             domElements.topStopsReportContent.classList.toggle('top-stops-print-both', mode === 'both');
             cards.forEach(card => card.classList.remove('top-stops-print-hidden'));
@@ -4250,6 +4586,7 @@ async function getChatbotResponse(question, conversationHistory = []) {
                     domElements.topStopsReportContent.classList.remove('printable-top-stops');
                     domElements.topStopsReportContent.classList.remove('top-stops-print-both');
                     cards.forEach(card => card.classList.remove('top-stops-print-hidden'));
+                    if (wasMobile) { forceDesktopCharts = false; generateTopStopsReport(); }
                     resizeTopStopsCharts();
                 }, 500);
             }, 100);
@@ -4396,7 +4733,7 @@ async function getChatbotResponse(question, conversationHistory = []) {
                             <script>
                                 window.onload = () => {
                                     window.print();
-                                    window.close();
+                                    ${isMobileView() ? '' : 'window.close();'}
                                 };
                             <\/script>
                         </body>
@@ -4404,6 +4741,7 @@ async function getChatbotResponse(question, conversationHistory = []) {
                 `);
             });
             
+            initializeMobileView();
             domElements.menuToggleBtn.addEventListener('click', () => {
                 domElements.sidebar.classList.toggle('-translate-x-full');
                 domElements.sidebarOverlay.classList.toggle('hidden');
@@ -4564,7 +4902,7 @@ async function getChatbotResponse(question, conversationHistory = []) {
                             tr:nth-child(even) { background-color: #f9f9f9; }
                         </style>
                         </head><body><h1>${title}</h1>${tableHTML}
-                        <script>window.onload = () => { window.print(); window.close(); };<\/script>
+                        <script>window.onload = () => { window.print(); ${isMobileView() ? '' : 'window.close();'} };<\/script>
                         </body></html>`);
                 }
             });
